@@ -1,0 +1,4 @@
+config/env.json
+payloads/
+state/
+logs/

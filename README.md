@@ -13,10 +13,10 @@ The goal is to prove that each hop works, and that it fails when that hop is bro
 ## Architecture
 
 ```mermaid
-%%{init: {"flowchart": {"useMaxWidth": false, "wrappingWidth": 300, "nodeSpacing": 40, "rankSpacing": 60}}}%%
-flowchart LR
+%%{init: {"flowchart": {"wrappingWidth": 260, "nodeSpacing": 30, "rankSpacing": 50}}}%%
+flowchart TB
   subgraph FABRIC["Microsoft Fabric workspace"]
-    direction TB
+    direction LR
     MIRROR["Mirrored Azure Databricks Catalog<br/>ws-mirror-dbx-test, F SKU capacity<br/>workspace identity = Contributor"]
     SC["OneLake shortcuts"]
     SQL["SQL analytics endpoint"]
@@ -28,7 +28,7 @@ flowchart LR
   end
 
   subgraph VNET["Azure spoke VNet"]
-    direction TB
+    direction LR
     GW["VNet data gateway<br/>snet-vnetgw /27, NSG nsg-vnetgw<br/>delegated: Microsoft.PowerPlatform/vnetaccesslinks"]
     DNS[("Private DNS zone<br/>privatelink.azuredatabricks.net")]
     PE["Front-end private endpoint<br/>databricks_ui_api, snet-pe"]
@@ -36,7 +36,7 @@ flowchart LR
   end
 
   subgraph AZ["Azure Databricks and storage"]
-    direction TB
+    direction LR
     DBX["Azure Databricks workspace<br/>Unity Catalog"]
     AC["Databricks access connector"]
     ADLS[("ADLS Gen2<br/>firewall default Deny, bypass None")]

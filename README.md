@@ -13,47 +13,43 @@ The goal is to prove that each hop works, and that it fails when that hop is bro
 ## Architecture
 
 ```mermaid
+%%{init: {"flowchart": {"useMaxWidth": false, "wrappingWidth": 300, "nodeSpacing": 40, "rankSpacing": 60}}}%%
 flowchart LR
-  subgraph FABRIC["Microsoft Fabric (F SKU capacity)"]
+  subgraph FABRIC["Microsoft Fabric workspace"]
     direction TB
-    subgraph WS["Workspace ws-mirror-dbx-test<br/>(workspace identity = Contributor)"]
-      MIRROR["Mirrored Azure Databricks Catalog"]
-      SC["OneLake shortcuts"]
-      SQL["SQL analytics endpoint"]
-      CDBX["Connection: AzureDatabricksWorkspace<br/>service principal, via VNet gateway"]
-      CADLS["Connection: AzureDataLakeStorage<br/>workspace identity, cloud"]
-      MIRROR -->|"(1) metadata"| CDBX
-      MIRROR --> SC --> SQL
-      SC -->|"(2) data"| CADLS
-    end
+    MIRROR["Mirrored Azure Databricks Catalog<br/>ws-mirror-dbx-test, F SKU capacity<br/>workspace identity = Contributor"]
+    SC["OneLake shortcuts"]
+    SQL["SQL analytics endpoint"]
+    CDBX["Connection: AzureDatabricksWorkspace<br/>service principal, via VNet gateway"]
+    CADLS["Connection: AzureDataLakeStorage<br/>workspace identity, cloud"]
+    MIRROR -->|"(1) metadata"| CDBX
+    MIRROR --> SC --> SQL
+    SC -->|"(2) data"| CADLS
   end
 
   subgraph VNET["Azure spoke VNet"]
     direction TB
-    subgraph GWSN["snet-vnetgw /27<br/>Delegation: Microsoft.PowerPlatform/vnetaccesslinks<br/>NSG: nsg-vnetgw"]
-      GW["VNet data gateway"]
-    end
-    DNS[("Private DNS zone<br/>privatelink.azuredatabricks.net<br/>linked to the VNet")]
-    subgraph PESN["snet-pe"]
-      PE["Front-end private endpoint<br/>databricks_ui_api"]
-    end
-    subgraph DBXSN["snet-host / snet-container"]
-      COMPUTE["VNet-injected Databricks compute<br/>egress via NAT gateway"]
-    end
+    GW["VNet data gateway<br/>snet-vnetgw /27, NSG nsg-vnetgw<br/>delegated: Microsoft.PowerPlatform/vnetaccesslinks"]
+    DNS[("Private DNS zone<br/>privatelink.azuredatabricks.net")]
+    PE["Front-end private endpoint<br/>databricks_ui_api, snet-pe"]
+    COMPUTE["VNet-injected Databricks compute<br/>snet-host / snet-container, NAT egress"]
   end
 
-  DBX["Azure Databricks workspace<br/>Unity Catalog"]
-  AC["Databricks access connector"]
-  ADLS[("ADLS Gen2<br/>firewall default Deny, bypass None")]
+  subgraph AZ["Azure Databricks and storage"]
+    direction TB
+    DBX["Azure Databricks workspace<br/>Unity Catalog"]
+    AC["Databricks access connector"]
+    ADLS[("ADLS Gen2<br/>firewall default Deny, bypass None")]
+  end
 
   CDBX --> GW
-  GW -. "resolves workspace URL" .-> DNS
+  GW -.->|"resolves workspace URL"| DNS
   GW -->|"HTTPS 443"| PE --> DBX
   DBX --- COMPUTE
-  CADLS -->|"trusted workspace access<br/>resource instance rule: Fabric workspace"| ADLS
-  AC -->|"resource instance rule: access connector"| ADLS
-  COMPUTE -->|"VNet rules: host/container subnets"| ADLS
-  DBX -. "UC storage credential" .-> AC
+  DBX -.->|"UC storage credential"| AC
+  AC -->|"resource instance rule"| ADLS
+  COMPUTE -->|"VNet rules"| ADLS
+  CADLS -->|"trusted workspace access<br/>resource instance rule"| ADLS
 ```
 
 ### Hops and what proves each one
